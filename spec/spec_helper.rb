@@ -45,43 +45,54 @@ class String
   end
 end
 
-driver = ENV["DRIVER"]&.to_sym || :selenium_chrome_headless
-Capybara.register_driver(:safari) { |app| Capybara::Selenium::Driver.new(app, browser: :safari) }
-Capybara.register_driver(:firefox_aurora) do |app|
-  options = Selenium::WebDriver::Firefox::Options.new(
-    binary: "/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox"
+Capybara.configure do |config|
+  config.server = :puma, { Silent: true }
+  config.test_id = "data-test-id"
+  config.app = CapybaraAccessibleSelectors::TestApplication
+end
+
+Capybara.register_driver :selenium_chrome_headless do |app|
+  options = Selenium::WebDriver::Chrome::Options.new.tap do |opts|
+    opts.add_argument("--headless=new")
+    # Workaround https://bugs.chromium.org/p/chromedriver/issues/detail?id=2650&q=load&sort=-id&colspec=ID%20Status%20Pri%20Owner%20Summary
+    opts.add_argument("--disable-site-isolation-trials")
+
+    # https://github.com/teamcapybara/capybara/issues/2796#issuecomment-2678172710
+    opts.add_argument("disable-background-timer-throttling")
+    opts.add_argument("disable-backgrounding-occluded-windows")
+    opts.add_argument("disable-renderer-backgrounding")
+  end
+
+  Capybara::Selenium::Driver.new(
+    app,
+    browser: :remote,
+    url: ENV.fetch("SELENIUM_REMOTE_URL", "http://localhost:4444"),
+    options: options
   )
-  Capybara::Selenium::Driver.new(app, browser: :firefox, options:)
 end
-Capybara.register_driver(:firefox_aurora_headless) do |app|
-  options = Selenium::WebDriver::Firefox::Options.new(
-    binary: "/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox",
-    args: ["--headless"]
+
+Capybara.register_driver :selenium_firefox_headless do |app|
+  options = Selenium::WebDriver::Options.firefox
+  options.add_argument("-headless")
+
+  Capybara::Selenium::Driver.new(
+    app,
+    browser: :remote,
+    url: ENV.fetch("SELENIUM_REMOTE_URL", "http://localhost:4444"),
+    options: options
   )
-  Capybara::Selenium::Driver.new(app, browser: :firefox, options:)
 end
-Capybara.register_driver(:edge) { |app| Capybara::Selenium::Driver.new(app, browser: :edge) }
-Capybara.register_driver(:edge_headless) do |app|
-  options = Selenium::WebDriver::Edge::Options.new(args: ["--headless"])
-  Capybara::Selenium::Driver.new(app, browser: :edge, options:)
+
+driver = ENV.fetch("CAPYBARA_DRIVER", "rack_test").to_sym
+
+case driver
+when :selenium_chrome_headless, :selenium_firefox_headless
+  Capybara.server_host = "0.0.0.0"
+  Capybara.server_port = 3001
+  Capybara.app_host = "http://#{IPSocket.getaddress(Socket.gethostname)}:3001"
 end
-Capybara.register_driver(:chrome_canary) do |app|
-  options = Selenium::WebDriver::Chrome::Options.new(
-    binary: "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary"
-  )
-  Capybara::Selenium::Driver.new(app, browser: :chrome, options:)
-end
-Capybara.register_driver(:chrome_canary_headless) do |app|
-  options = Selenium::WebDriver::Chrome::Options.new(
-    binary: "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
-    args: ["--headless=new"]
-  )
-  Capybara::Selenium::Driver.new(app, browser: :chrome, options:)
-end
+
 Capybara.default_driver = driver
-Capybara.app = CapybaraAccessibleSelectors::TestApplication
-Capybara.server = :puma, { Silent: true }
-Capybara.test_id = "data-test-id"
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|
