@@ -112,10 +112,13 @@ Added to all selectors.
 
 Filters for an element's [computed accessible description](https://www.w3.org/TR/accname-1.2/).
 
-The rack test driver will use a fairly accurate calculation.
+The Cuprite driver uses the description computed by Chrome.
 
-The selenium drivers do not provide a way to request this value from the browser. The calculation
-used does not take account of `aria-hidden` or `aria-label`.
+The selenium drivers do not provide a way to request this value from the browser, and the rack test driver
+has no browser. Both use their own calculation, which follows Chrome's results. As with Chrome, any element
+can have a description, whatever its role.
+
+A description that is the same as the element's accessible name is not returned.
 
 For example:
 
