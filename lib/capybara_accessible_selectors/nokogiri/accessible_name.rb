@@ -18,8 +18,11 @@ module CapybaraAccessibleSelectors
         new(...).resolve
       end
 
-      def initialize(node, role: nil, within_label: false, recurse: false, include_hidden: false, visited: Set.new)
+      # ignore_role computes a name even when the role is missing or prohibits one, as Chrome reports it
+      def initialize(node, role: nil, within_label: false, recurse: false, include_hidden: false, visited: Set.new,
+                     ignore_role: false)
         @node = node
+        @ignore_role = ignore_role
         @within_label = within_label
         @recurse = recurse
         @include_hidden = include_hidden
@@ -31,7 +34,7 @@ module CapybaraAccessibleSelectors
       def resolve
         return nil if inert?(@node)
         return nil if !@include_hidden && (hidden?(@node) || aria_hidden?(@node))
-        return nil if !@recurse && (!role || NAME_DISALLOWED_ROLES.include?(role))
+        return nil if !@recurse && !@ignore_role && (!role || NAME_DISALLOWED_ROLES.include?(role))
 
         name_from_aria_labelled_by ||
           name_from_embedded_control ||

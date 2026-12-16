@@ -23,9 +23,11 @@ module CapybaraAccessibleSelectors
       def resolve
         return nil if inert?(@node)
         return nil if !@include_hidden && (hidden?(@node) || aria_hidden?(@node))
-        return nil if !role || NAME_DISALLOWED_ROLES.include?(role)
+        return nil unless describable?
 
-        @accessible_name = AccessibleName.new(@node).resolve
+        # Like Chrome, any role can have a description, and a name is still
+        # computed for the comparison below when the role prohibits one
+        @accessible_name = AccessibleName.new(@node, ignore_role: true).resolve
 
         description = description_from_aria_described_by ||
                       description_from_aria_description ||
@@ -105,16 +107,17 @@ module CapybaraAccessibleSelectors
         BLOCK_ELEMENTS.include?(node.node_name)
       end
 
-      def accessible_name
-        @accessible_name ||= AccessibleName.new(@node).resolve
+      # Elements Chrome leaves out of the accessibility tree
+      def describable?
+        return false if @node.node_name == "input" && @node[:type].to_s.downcase == "hidden"
+        return false if %w[rp rt wbr].include?(@node.node_name)
+        return false if @node.node_name == "audio" && !@node.has_attribute?("controls")
+
+        true
       end
 
       def normalised_description(value)
         value.to_s.strip.gsub(/\s+/, " ")
-      end
-
-      def role
-        AccessibleRole.resolve(@node)
       end
     end
   end

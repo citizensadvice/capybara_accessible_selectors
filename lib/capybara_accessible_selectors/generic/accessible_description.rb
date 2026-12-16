@@ -88,6 +88,11 @@ module CapybaraAccessibleSelectors
         # A rough implementation that does not take account of
         # aria-hidden, inert, name prohibited,
         # or the full naming algorithm
+        # Like Chrome, leave out elements that are not in the accessibility tree
+        return if @node.tag_name == "input" && @node[:type].to_s.downcase == "hidden"
+        # Selenium reports the controls property, so absent is "false"
+        return if @node.tag_name == "audio" && [nil, "false"].include?(@node[:controls])
+
         @accessible_name = @node.accessible_name
 
         resolved = description_from_aria_described_by ||
