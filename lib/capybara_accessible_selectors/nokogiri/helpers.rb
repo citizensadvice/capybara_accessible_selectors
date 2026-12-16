@@ -5,6 +5,8 @@ module CapybaraAccessibleSelectors
     module Helpers
       R_WHITE_SPACE = /[\t\n\r\f ]+/
       R_INTEGER = /\A[+-]?[0-9]+\z/
+      # Inline styles that separate content: block boxes, and atomic inline boxes such as inline-block
+      R_BLOCK_DISPLAY = /\bdisplay:\s*(block|flex|grid|table|list-item|flow-root|inline-(block|flex|grid|table))\b/
 
       VALID_ROLES = %w[button checkbox gridcell link menuitem menuitemcheckbox menuitemradio option progressbar radio scrollbar searchbox
                        separator slider spinbutton switch tab tabpanel textbox treeitem combobox grid listbox menu menubar

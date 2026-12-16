@@ -63,16 +63,17 @@ module CapybaraAccessibleSelectors
       def name_from_embedded_control
         return nil unless @recurse
 
+        # Like Chrome, an empty value falls through to the later steps
         case role
         when "textbox"
           case @node.node_name
           when "input"
-            @node[:value]
+            input_value
           else
-            @node.text
+            @node.text.then { _1 == "" ? nil : _1 }
           end
         when "combobox"
-          return @node[:value] if @node.node_name == "input"
+          return input_value if @node.node_name == "input"
           return name_from_listbox_value(@node) if @node.node_name == "select"
 
           "#{@node[:"aria-controls"]} #{@node[:"aria-owns"]}".split(R_WHITE_SPACE).lazy.map do |id|
@@ -88,6 +89,14 @@ module CapybaraAccessibleSelectors
             name_from_attribute(:value) ||
             ""
         end
+      end
+
+      def input_value
+        value = @node[:value].to_s
+        return if value == ""
+
+        # Like Chrome, mask a password
+        input_type == "password" ? "•" * value.length : value
       end
 
       def name_from_aria_label
@@ -218,9 +227,10 @@ module CapybaraAccessibleSelectors
 
       def name_from_listbox_value(listbox)
         if listbox.node_name == "select"
-          return @node.xpath(XPath.descendant(:option)[XPath.attr(:selected)].to_s).map do |option|
-            recurse_name(option)
-          end.join(" ")
+          options = @node.xpath(XPath.descendant(:option)[XPath.attr(:selected)].to_s)
+          # A single select with no selected option shows its first option
+          options = @node.xpath(XPath.descendant(:option).to_s).first(1) if options.empty? && role == "combobox"
+          return options.map { recurse_name(_1) }.join(" ")
         end
 
         listbox.xpath(XPath.descendant[XPath.attr(:role).contains_word("option")].to_s).filter_map do |option|
@@ -239,7 +249,7 @@ module CapybaraAccessibleSelectors
       end
 
       def block?(node)
-        BLOCK_ELEMENTS.include?(node.node_name)
+        BLOCK_ELEMENTS.include?(node.node_name) || R_BLOCK_DISPLAY.match?(node[:style].to_s)
       end
 
       def role

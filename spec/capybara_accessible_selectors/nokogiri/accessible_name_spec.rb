@@ -108,7 +108,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleName, driver: :r
         <datalist id="id2"></datalist>
       HTML
 
-      expect(find(:test_id, "test").accessible_name).to eq "label foo bar 42 10 datalist radio checkbox button submit reset image"
+      expect(find(:test_id, "test").accessible_name).to eq "label foo bar 42 10 xxx datalist radio checkbox button submit reset image"
     end
 
     it "uses the value of a select" do
@@ -153,7 +153,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleName, driver: :r
         </div>
       HTML
 
-      expect(find(:test_id, "test").accessible_name).to eq "label textbox"
+      expect(find(:test_id, "test").accessible_name).to eq "label textbox xxx"
     end
 
     it "uses the value of a textbox role" do

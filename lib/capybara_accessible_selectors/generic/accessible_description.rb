@@ -49,24 +49,28 @@ module CapybaraAccessibleSelectors
             if (!includeHidden && hidden(node)) return "";
 
             var tag = node.localName;
+            // An embedded control's value comes before its label, unless empty
+            var value = "";
+            if (tag === "textarea" || (tag === "input" && !/^(button|submit|reset|hidden|checkbox|radio|file|image)$/.test(node.type))) {
+              value = node.type === "password" ? node.value.replace(/./g, "\u2022") : node.value;
+            } else if (tag === "select") {
+              value = Array.prototype.map.call(node.selectedOptions, function (o) { return o.text; }).join(" ");
+            }
+            if (value.trim()) return " " + value + " ";
+
             var label = (node.getAttribute("aria-label") || "").trim();
             if (label) return " " + label + " ";
             if (tag === "img" || tag === "area" || (tag === "input" && node.type === "image")) {
               return " " + (node.getAttribute("alt") || node.getAttribute("title") || "") + " ";
             }
             if (tag === "br") return " ";
-            if (tag === "textarea" || (tag === "input" && !/^(button|submit|reset|hidden|checkbox|radio|file)$/.test(node.type))) {
-              return " " + node.value + " ";
-            }
-            if (tag === "select") {
-              return " " + Array.prototype.map.call(node.selectedOptions, function (o) { return o.text; }).join(" ") + " ";
-            }
 
             var content = Array.prototype.map.call(node.childNodes, function (child) {
               return text(child, includeHidden);
             }).join("");
             var display = getComputedStyle(node).display;
-            return /^inline/.test(display) || display === "contents" ? content : " " + content + " ";
+            // Only plain inline boxes run into their neighbours; inline-block and the like do not
+            return display === "inline" || display === "contents" ? content : " " + content + " ";
           }
 
           return targets.map(function (target) {

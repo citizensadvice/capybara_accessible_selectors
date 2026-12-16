@@ -106,6 +106,42 @@ RSpec.describe Capybara::Node::Element, "#accessible_description" do
       expect(find(:test_id, "test").accessible_description).to eq "Hint! a b"
     end
 
+    it "masks the value of a password field in the referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Pass <input type="password" value="s3cret"></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Pass ••••••"
+    end
+
+    it "uses the value of a labelled field in the referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Count <input aria-label="Label" value="2"> <select aria-label="Label"><option>One</option></select></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Count 2 One"
+    end
+
+    it "uses the aria-label of an empty field in the referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Count <input aria-label="Label" value=""></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Count Label"
+    end
+
+    it "separates inline-block content with spaces" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id"><span style="display:inline-block">Due</span><span>today</span></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Due today"
+    end
+
     it "does not follow aria-describedby within a referenced element" do
       render <<~HTML
         <button aria-describedby="id" data-test-id="test">Go</button>
