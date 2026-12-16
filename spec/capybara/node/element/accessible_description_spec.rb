@@ -12,6 +12,17 @@ RSpec.describe Capybara::Node::Element, "#accessible_description" do
       expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
     end
 
+    it "joins aria-describedby references in id list order" do
+      render <<~HTML
+        <div role="group" aria-describedby="a c b" data-test-id="test">Contents</div>
+        <span id="a">A</span>
+        <span id="b">B</span>
+        <span id="c">C</span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "A C B"
+    end
+
     it "excludes hidden text if description block is not hidden" do
       render <<~HTML
         <button aria-describedby="id" data-test-id="test">xxx</button>
