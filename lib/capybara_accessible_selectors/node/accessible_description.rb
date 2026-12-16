@@ -27,4 +27,10 @@ module CapybaraAccessibleSelectors
       Nokogiri::AccessibleDescription.resolve(native) || ""
     end
   end
+
+  module CupriteNodeExtensions
+    def accessible_description
+      Generic::AccessibleDescription.resolve(self) || ""
+    end
+  end
 end

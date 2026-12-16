@@ -49,7 +49,7 @@ module CapybaraAccessibleSelectors
       end
 
       def description_from_caption
-        text = normalised(@node.find_xpath(XPath.child(:caption)).first&.visible_text)
+        text = normalised(@node.find_xpath(XPath.child(:caption).to_s).first&.visible_text)
         return if text == ""
         return if text == @accessible_name
 

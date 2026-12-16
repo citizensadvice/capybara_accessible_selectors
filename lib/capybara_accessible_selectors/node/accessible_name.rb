@@ -30,4 +30,12 @@ module CapybaraAccessibleSelectors
       Nokogiri::AccessibleName.resolve(native) || ""
     end
   end
+
+  module CupriteNodeExtensions
+    def accessible_name
+      name = node.ax_node&.name
+      # Match Selenium by returning a flat string
+      name.to_s.strip.gsub(/\s+/, " ")
+    end
+  end
 end
