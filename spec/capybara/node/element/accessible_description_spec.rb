@@ -125,6 +125,17 @@ RSpec.describe Capybara::Node::Element, "#accessible_description" do
       expect(find(:test_id, "test").accessible_description).to eq "description"
     end
 
+    it "uses the browser's computed description, including generated content",
+       skip_driver: %i[selenium_chrome selenium rack_test safari firefox_aurora edge chrome_canary] do
+      render <<~HTML
+        <style>#id::before { content: "Generated "; }</style>
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <span id="id">text</span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Generated text"
+    end
+
     it "handles missing ids" do
       render <<~HTML
         <div role="group" aria-describedby="id2 id1" data-test-id="test">Contents</div>

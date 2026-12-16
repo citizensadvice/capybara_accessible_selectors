@@ -30,7 +30,10 @@ module CapybaraAccessibleSelectors
 
   module CupriteNodeExtensions
     def accessible_description
-      Generic::AccessibleDescription.resolve(self) || ""
+      # Chrome's own computed description. A node outside the accessibility tree has none
+      description = node.ax_node&.description.to_s.strip.gsub(/\s+/, " ")
+      # Match the other drivers by dropping a description that repeats the name
+      description == accessible_name ? "" : description
     end
   end
 end
