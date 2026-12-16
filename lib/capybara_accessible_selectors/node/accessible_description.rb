@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "capybara_accessible_selectors/nokogiri/accessible_description"
-require "capybara_accessible_selectors/selenium/accessible_description"
+require "capybara_accessible_selectors/generic/accessible_description"
 
 module CapybaraAccessibleSelectors
   module DriverNodeExtensions
@@ -18,7 +18,7 @@ module CapybaraAccessibleSelectors
 
   module SeleniumNodeExtensions
     def accessible_description
-      Selenium::AccessibleDescription.resolve(self) || ""
+      Generic::AccessibleDescription.resolve(self) || ""
     end
   end
 
