@@ -5,7 +5,7 @@
 # https://www.w3.org/TR/wai-aria-1.3/
 
 module CapybaraAccessibleSelectors
-  module Selenium
+  module Generic
     class AccessibleDescription
       def self.resolve(...)
         new(...).resolve
