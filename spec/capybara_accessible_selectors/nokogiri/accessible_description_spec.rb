@@ -159,9 +159,26 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
       expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
     end
 
-    it "does not return an accessible description from aria-description if an empty aria-describedby is supplied" do
+    it "uses aria-description if aria-describedby is empty" do
       render <<~HTML
         <div role="group" aria-describedby="" aria-description="Accessible description" data-test-id="test">Contents</div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
+    end
+
+    it "uses aria-description if no aria-describedby id resolves" do
+      render <<~HTML
+        <div role="group" aria-describedby="missing" aria-description="Accessible description" data-test-id="test">Contents</div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
+    end
+
+    it "does not use aria-description if the referenced element is empty" do
+      render <<~HTML
+        <div role="group" aria-describedby="id" aria-description="Accessible description" data-test-id="test">Contents</div>
+        <span id="id"> </span>
       HTML
 
       expect(find(:test_id, "test").accessible_description).to eq ""
@@ -211,7 +228,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
         expect(find(:element, "table").accessible_description).to eq "caption"
       end
 
-      it "does not use the caption if empty" do
+      it "does not use the title if the caption is empty" do
         render <<~HTML
           <table title="title" aria-label="xxx">
             <caption></caption>
@@ -220,7 +237,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
           </table>
         HTML
 
-        expect(find(:element, "table").accessible_description).to eq "title"
+        expect(find(:element, "table").accessible_description).to eq ""
       end
 
       it "does not use the caption if the accessible name" do

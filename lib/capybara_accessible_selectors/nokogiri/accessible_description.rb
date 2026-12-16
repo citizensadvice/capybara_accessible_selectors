@@ -41,15 +41,19 @@ module CapybaraAccessibleSelectors
         return if @recurse
         return unless @node.has_attribute?("aria-describedby")
 
-        parts = @node[:"aria-describedby"].to_s.split(R_WHITE_SPACE).filter_map do |id|
+        targets = @node[:"aria-describedby"].to_s.split(R_WHITE_SPACE).filter_map do |id|
           next if id == ""
 
-          found = @node.document.at_xpath(XPath.anywhere[XPath.attr(:id) == id].to_s)
-          next unless found
+          @node.document.at_xpath(XPath.anywhere[XPath.attr(:id) == id].to_s)
+        end
+        # nil when no referenced element exists, so later sources apply;
+        # a referenced element with no text still ends the search
+        return if targets.empty?
 
+        parts = targets.filter_map do |found|
           recurse_name(found, within_label: true, include_hidden: hidden?(found) || aria_hidden?(found))
         end
-        parts.join(" ").then { normalised_description(_1) }
+        normalised_description(parts.join(" "))
       end
 
       def description_from_aria_description
@@ -86,8 +90,9 @@ module CapybaraAccessibleSelectors
         node = @node.children.find { _1.node_name == "caption" }
         return unless node
 
-        caption = recurse_name(node)
-        return if ["", @accessible_name].include?(caption)
+        # Like Chrome, an empty caption ends the search, but one used as the name does not
+        caption = recurse_name(node).to_s
+        return if caption == @accessible_name
 
         caption
       end

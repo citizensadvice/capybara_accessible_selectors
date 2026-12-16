@@ -103,7 +103,10 @@ module CapybaraAccessibleSelectors
       def description_from_aria_described_by
         return unless @node[:"aria-describedby"]
 
-        normalised(@node.driver.evaluate_script(DESCRIBED_BY_SCRIPT, @node))
+        # nil when no referenced element exists, so later sources apply;
+        # a referenced element with no text still ends the search
+        text = @node.driver.evaluate_script(DESCRIBED_BY_SCRIPT, @node)
+        normalised(text) unless text.nil?
       end
 
       def description_from_host_language
@@ -116,8 +119,11 @@ module CapybaraAccessibleSelectors
       end
 
       def description_from_caption
-        text = normalised(@node.find_xpath(XPath.child(:caption).to_s).first&.visible_text)
-        return if text == ""
+        caption = @node.find_xpath(XPath.child(:caption).to_s).first
+        return unless caption
+
+        # Like Chrome, an empty caption ends the search, but one used as the name does not
+        text = normalised(caption.visible_text)
         return if text == @accessible_name
 
         text
