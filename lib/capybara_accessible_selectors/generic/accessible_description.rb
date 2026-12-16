@@ -7,6 +7,75 @@
 module CapybaraAccessibleSelectors
   module Generic
     class AccessibleDescription
+      # Computes the text of the aria-describedby targets in the browser, in one call,
+      # following Chrome: text alternatives (aria-label, alt) are used, and hidden or inert
+      # content within a visible target is skipped. Returns null if no target resolves.
+      DESCRIBED_BY_SCRIPT = <<~JS
+        (function (element) {
+          var root = element.getRootNode();
+          var ids = (element.getAttribute("aria-describedby") || "").split(/\\s+/).filter(Boolean);
+          var targets = ids.map(function (id) {
+            return root.getElementById ? root.getElementById(id) : document.getElementById(id);
+          }).filter(Boolean);
+          if (targets.length === 0) return null;
+
+          function ancestorsOrSelf(node) {
+            var list = [];
+            for (var n = node; n && n.nodeType === 1; n = n.parentNode || (n.getRootNode() !== n && n.getRootNode().host)) list.push(n);
+            return list;
+          }
+
+          function inert(node) {
+            return ancestorsOrSelf(node).some(function (n) { return n.hasAttribute("inert"); });
+          }
+
+          function hidden(node) {
+            var style = getComputedStyle(node);
+            return node.getAttribute("aria-hidden") === "true" || node.hasAttribute("hidden") ||
+              style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse";
+          }
+
+          function targetHidden(node) {
+            return ancestorsOrSelf(node).some(function (n) {
+              return n.getAttribute("aria-hidden") === "true" || n.hasAttribute("hidden") ||
+                getComputedStyle(n).display === "none";
+            }) || getComputedStyle(node).visibility !== "visible";
+          }
+
+          function text(node, includeHidden) {
+            if (node.nodeType === 3) return node.data;
+            if (node.nodeType !== 1) return "";
+            if (node.hasAttribute("inert")) return "";
+            if (!includeHidden && hidden(node)) return "";
+
+            var tag = node.localName;
+            var label = (node.getAttribute("aria-label") || "").trim();
+            if (label) return " " + label + " ";
+            if (tag === "img" || tag === "area" || (tag === "input" && node.type === "image")) {
+              return " " + (node.getAttribute("alt") || node.getAttribute("title") || "") + " ";
+            }
+            if (tag === "br") return " ";
+            if (tag === "textarea" || (tag === "input" && !/^(button|submit|reset|hidden|checkbox|radio|file)$/.test(node.type))) {
+              return " " + node.value + " ";
+            }
+            if (tag === "select") {
+              return " " + Array.prototype.map.call(node.selectedOptions, function (o) { return o.text; }).join(" ") + " ";
+            }
+
+            var content = Array.prototype.map.call(node.childNodes, function (child) {
+              return text(child, includeHidden);
+            }).join("");
+            var display = getComputedStyle(node).display;
+            return /^inline/.test(display) || display === "contents" ? content : " " + content + " ";
+          }
+
+          return targets.map(function (target) {
+            if (inert(target)) return "";
+            return text(target, targetHidden(target));
+          }).join(" ");
+        })(arguments[0])
+      JS
+
       def self.resolve(...)
         new(...).resolve
       end
@@ -32,11 +101,9 @@ module CapybaraAccessibleSelectors
       private
 
       def description_from_aria_described_by
-        described_by = @node[:"aria-describedby"]
-        return unless described_by
+        return unless @node[:"aria-describedby"]
 
-        ids = described_by.split(/\s+/).compact
-        normalised(elements_by_ids_in_order(ids).map { _1.visible? ? _1.visible_text : _1.all_text }.join(" "))
+        normalised(@node.driver.evaluate_script(DESCRIBED_BY_SCRIPT, @node))
       end
 
       def description_from_host_language
@@ -73,16 +140,6 @@ module CapybaraAccessibleSelectors
 
       def normalised(value)
         value.to_s.strip.gsub(/\s+/, " ")
-      end
-
-      def elements_by_ids_in_order(ids)
-        return [] if ids.nil? || ids.empty?
-
-        # Like getElementById, the first element in document order wins for a duplicate id
-        by_id = {}
-        @node.find_xpath(XPath.anywhere[ids.map { |id| XPath.attr(:id) == id }.reduce(:|)].to_s)
-             .each { |n| by_id[n[:id]] ||= n }
-        ids.filter_map { |id| by_id[id] }
       end
     end
   end

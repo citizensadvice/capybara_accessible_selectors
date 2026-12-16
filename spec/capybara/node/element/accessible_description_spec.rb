@@ -52,6 +52,79 @@ RSpec.describe Capybara::Node::Element, "#accessible_description" do
       expect(find(:test_id, "test").accessible_description).to eq "foo a b c d"
     end
 
+    it "uses the alt of an image in the referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <span id="id"><img alt="Pending approval" src="x.png"></span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Pending approval"
+    end
+
+    it "uses aria-label of an element in the referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <span id="id"><span aria-label="Label">x</span></span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Label"
+    end
+
+    it "excludes aria-hidden content in a visible referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Hint <span aria-hidden="true">is required</span></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Hint"
+    end
+
+    it "excludes inert content in a visible referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Hint <span inert>is required</span></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Hint"
+    end
+
+    it "separates content at a line break" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Line one<br>Line two</div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Line one Line two"
+    end
+
+    it "joins inline content without spaces and block content with spaces" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Hint<b>!</b><div>a</div><div>b</div></div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Hint! a b"
+    end
+
+    it "does not follow aria-describedby within a referenced element" do
+      render <<~HTML
+        <button aria-describedby="id" data-test-id="test">Go</button>
+        <div id="id">Outer <span aria-describedby="nested">in</span></div>
+        <span id="nested">Nested</span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Outer in"
+    end
+
+    it "resolves ids with CSS special characters" do
+      render <<~HTML
+        <button aria-describedby="a.b" data-test-id="test">Go</button>
+        <span id="a.b">description</span>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "description"
+    end
+
     it "handles missing ids" do
       render <<~HTML
         <div role="group" aria-describedby="id2 id1" data-test-id="test">Contents</div>
