@@ -163,7 +163,11 @@ module CapybaraAccessibleSelectors
       if expand.nil?
         button.click
       elsif button.tag_name == "summary"
-        button.click if button.find(:xpath, "..")[:open] != expand.to_s
+        # `open` is a boolean attribute, so its presence decides the state.
+        # Drivers disagree on the raw value of `details[:open]`, so check the
+        # attribute with XPath, as the :expanded filter does
+        currently_open = button.has_selector?(:xpath, "parent::details[@open]", visible: :all, wait: false)
+        button.click if currently_open != expand
       elsif button[:"aria-expanded"] != (expand ? "true" : "false") # rubocop:disable Lint/DuplicateBranch
         button.click
       end
