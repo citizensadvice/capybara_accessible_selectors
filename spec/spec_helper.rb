@@ -7,6 +7,7 @@ Warning[:performance] = true if RUBY_VERSION >= "3.3.0"
 
 require "debug"
 require "capybara/rspec"
+require "capybara/cuprite"
 require "selenium-webdriver"
 require "capybara_accessible_selectors"
 require "sinatra"
@@ -81,6 +82,10 @@ Capybara.register_driver :selenium_firefox_headless do |app|
     url: ENV.fetch("SELENIUM_REMOTE_URL", "http://localhost:4444"),
     options: options
   )
+end
+
+Capybara.register_driver :cuprite_chrome_headless do |app|
+  Capybara::Cuprite::Driver.new(app, browser_name: :chrome)
 end
 
 driver = ENV.fetch("CAPYBARA_DRIVER", "rack_test").to_sym
