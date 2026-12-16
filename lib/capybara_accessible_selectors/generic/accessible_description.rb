@@ -78,10 +78,11 @@ module CapybaraAccessibleSelectors
       def elements_by_ids_in_order(ids)
         return [] if ids.nil? || ids.empty?
 
+        # Like getElementById, the first element in document order wins for a duplicate id
+        by_id = {}
         @node.find_xpath(XPath.anywhere[ids.map { |id| XPath.attr(:id) == id }.reduce(:|)].to_s)
-             .each_with_index.map { |n, i| [i, n[:id], n] }
-             .sort { |(ai, aid), (bi, bid)| (bi - ids.find_index(bid)) - (ai - ids.find_index(aid)) }
-             .map { |(_, _, n)| n }
+             .each { |n| by_id[n[:id]] ||= n }
+        ids.filter_map { |id| by_id[id] }
       end
     end
   end
