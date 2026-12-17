@@ -23,9 +23,11 @@ module CapybaraAccessibleSelectors
       def resolve
         return nil if inert?(@node)
         return nil if !@include_hidden && (hidden?(@node) || aria_hidden?(@node))
-        return nil if !role || NAME_DISALLOWED_ROLES.include?(role)
+        return nil unless describable?
 
-        @accessible_name = AccessibleName.new(@node).resolve
+        # Like Chrome, any role can have a description, and a name is still
+        # computed for the comparison below when the role prohibits one
+        @accessible_name = AccessibleName.new(@node, ignore_role: true).resolve
 
         description = description_from_aria_described_by ||
                       description_from_aria_description ||
@@ -41,15 +43,19 @@ module CapybaraAccessibleSelectors
         return if @recurse
         return unless @node.has_attribute?("aria-describedby")
 
-        parts = @node[:"aria-describedby"].to_s.split(R_WHITE_SPACE).filter_map do |id|
+        targets = @node[:"aria-describedby"].to_s.split(R_WHITE_SPACE).filter_map do |id|
           next if id == ""
 
-          found = @node.document.at_xpath(XPath.anywhere[XPath.attr(:id) == id].to_s)
-          next unless found
+          @node.document.at_xpath(XPath.anywhere[XPath.attr(:id) == id].to_s)
+        end
+        # nil when no referenced element exists, so later sources apply;
+        # a referenced element with no text still ends the search
+        return if targets.empty?
 
+        parts = targets.filter_map do |found|
           recurse_name(found, within_label: true, include_hidden: hidden?(found) || aria_hidden?(found))
         end
-        parts.join(" ").then { normalised_description(_1) }
+        normalised_description(parts.join(" "))
       end
 
       def description_from_aria_description
@@ -86,8 +92,9 @@ module CapybaraAccessibleSelectors
         node = @node.children.find { _1.node_name == "caption" }
         return unless node
 
-        caption = recurse_name(node)
-        return if ["", @accessible_name].include?(caption)
+        # Like Chrome, an empty caption ends the search, but one used as the name does not
+        caption = recurse_name(node).to_s
+        return if caption == @accessible_name
 
         caption
       end
@@ -100,16 +107,17 @@ module CapybaraAccessibleSelectors
         BLOCK_ELEMENTS.include?(node.node_name)
       end
 
-      def accessible_name
-        @accessible_name ||= AccessibleName.new(@node).resolve
+      # Elements Chrome leaves out of the accessibility tree
+      def describable?
+        return false if @node.node_name == "input" && @node[:type].to_s.downcase == "hidden"
+        return false if %w[rp rt wbr].include?(@node.node_name)
+        return false if @node.node_name == "audio" && !@node.has_attribute?("controls")
+
+        true
       end
 
       def normalised_description(value)
         value.to_s.strip.gsub(/\s+/, " ")
-      end
-
-      def role
-        AccessibleRole.resolve(@node)
       end
     end
   end

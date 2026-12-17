@@ -3,6 +3,16 @@
 ## Unreleased
 
 - Remove ruby 3.2 support. Minimum supported Ruby version is now 3.3
+- `accessible_description` now follows Chrome's computed description on every driver
+  - With Cuprite, the description is read from Chrome
+  - With selenium, text referenced by `aria-describedby` uses text alternatives such as `alt` and `aria-label`, and
+    excludes `aria-hidden` and `inert` content (#208)
+  - With rack test, elements without a role, such as `<input type="date">`, have a description again (#205)
+  - With rack test, elements with a role that prohibits a name, such as `generic`, `<span>` and `<time>`, now have a description
+  - An empty `aria-describedby`, or one referencing no existing element, falls through to `aria-description` and `title`
+  - An empty table `<caption>` no longer falls through to `title`
+- With rack test, `accessible_name` follows Chrome for embedded controls: an empty field uses its `aria-label`, a password is
+  masked, and a single `<select>` with no selected option uses its first option
 
 ## v0.16.0
 

@@ -159,9 +159,26 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
       expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
     end
 
-    it "does not return an accessible description from aria-description if an empty aria-describedby is supplied" do
+    it "uses aria-description if aria-describedby is empty" do
       render <<~HTML
         <div role="group" aria-describedby="" aria-description="Accessible description" data-test-id="test">Contents</div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
+    end
+
+    it "uses aria-description if no aria-describedby id resolves" do
+      render <<~HTML
+        <div role="group" aria-describedby="missing" aria-description="Accessible description" data-test-id="test">Contents</div>
+      HTML
+
+      expect(find(:test_id, "test").accessible_description).to eq "Accessible description"
+    end
+
+    it "does not use aria-description if the referenced element is empty" do
+      render <<~HTML
+        <div role="group" aria-describedby="id" aria-description="Accessible description" data-test-id="test">Contents</div>
+        <span id="id"> </span>
       HTML
 
       expect(find(:test_id, "test").accessible_description).to eq ""
@@ -211,7 +228,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
         expect(find(:element, "table").accessible_description).to eq "caption"
       end
 
-      it "does not use the caption if empty" do
+      it "does not use the title if the caption is empty" do
         render <<~HTML
           <table title="title" aria-label="xxx">
             <caption></caption>
@@ -220,7 +237,7 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
           </table>
         HTML
 
-        expect(find(:element, "table").accessible_description).to eq "title"
+        expect(find(:element, "table").accessible_description).to eq ""
       end
 
       it "does not use the caption if the accessible name" do
@@ -406,25 +423,9 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
       end
     end
 
-    describe "roles with name disallowed" do
-      %w[caption code definition deletion emphasis insertion mark generic none
-         paragraph strong subscript suggestion superscript term time presentation].each do |role|
-        it "returns nothing for the explict role #{role}" do
-          render <<~HTML
-            <div role="#{role}" aria-labelledby="id2 id1" data-test-id="test" aria-label="label" title="title" aria-description="description">Contents</div>
-            <span id="id1">name</span>
-            <span id="id2">Accessible</span>
-          HTML
-
-          expect(find(:test_id, "test").accessible_description).to eq ""
-        end
-      end
-    end
-
-    describe "elements with implicit roles with name disallowed" do
-      %w[abbr b bdi bdo br cite code dfn em i kbd mark q rp rt ruby s samp small strong sub sup time u var wbr
-         div span p pre dl form section a audio canvas meta link template slot style script].each do |name|
-        it "returns no name for <#{name}>" do
+    describe "elements that are not rendered" do
+      %w[rp rt wbr audio meta link template style script].each do |name|
+        it "returns no description for <#{name}>" do
           render <<~HTML
             <#{name} data-test-id="test" aria-description="description">Contents</#{name}>
           HTML
@@ -432,6 +433,48 @@ RSpec.describe CapybaraAccessibleSelectors::Nokogiri::AccessibleDescription, dri
           expect(find(:test_id, "test", visible: :all).accessible_description).to eq ""
         end
       end
+    end
+  end
+
+  describe "elements without a role or with a name-prohibited role" do
+    # Like Chrome, a role that prohibits a name does not prevent a description
+    describe "roles with name disallowed" do
+      %w[caption code definition deletion emphasis insertion mark generic none
+         paragraph strong subscript suggestion superscript term time presentation].each do |role|
+        it "returns a description for the explict role #{role}" do
+          render <<~HTML
+            <div role="#{role}" aria-labelledby="id2 id1" data-test-id="test" aria-label="label" title="title" aria-description="description">Contents</div>
+            <span id="id1">name</span>
+            <span id="id2">Accessible</span>
+          HTML
+
+          expect(find(:test_id, "test").accessible_description).to eq "description"
+        end
+      end
+    end
+
+    describe "elements with implicit roles with name disallowed" do
+      %w[abbr b bdi bdo br cite code dfn em i kbd mark q ruby s samp small strong sub sup time u var
+         div span p pre dl form section a canvas slot].each do |name|
+        it "returns a description for <#{name}>" do
+          render <<~HTML
+            <#{name} data-test-id="test" aria-description="description">Contents</#{name}>
+          HTML
+
+          expect(find(:test_id, "test", visible: :all).accessible_description).to eq "description"
+        end
+      end
+    end
+
+    it "returns a description for an <input> type date from Capybara.string" do
+      page = Capybara.string(<<~HTML)
+        <label for="born">Date of birth</label>
+        <input type="date" id="born" aria-describedby="born-error">
+        <div id="born-error">can't be blank</div>
+      HTML
+
+      expect(page.find_field("Date of birth").accessible_description).to eq "can't be blank"
+      expect(page).to have_field("Date of birth", accessible_description: "can't be blank")
     end
   end
 end
