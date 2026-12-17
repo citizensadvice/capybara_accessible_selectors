@@ -44,7 +44,9 @@ module CapybaraAccessibleSelectors
 
   module CupriteNodeExtensions
     def role
-      resolved = node.ax_node&.role
+      # Cuprite's command raises ObsoleteNode for a detached node, so Capybara
+      # finds it again. Chrome reports no accessibility node for it, not an error.
+      resolved = command { node.ax_node }&.role
       # Chrome returns non-standard internal identifiers for elements without mapped roles
       # These are always in PascalCase so ignore roles with capital letters
       return "math" if resolved == "MathMLMath"

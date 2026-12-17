@@ -33,7 +33,9 @@ module CapybaraAccessibleSelectors
 
   module CupriteNodeExtensions
     def accessible_name
-      name = node.ax_node&.name
+      # Cuprite's command raises ObsoleteNode for a detached node, so Capybara
+      # finds it again. Chrome reports no accessibility node for it, not an error.
+      name = command { node.ax_node }&.name
       # Match Selenium by returning a flat string
       name.to_s.strip.gsub(/\s+/, " ")
     end
