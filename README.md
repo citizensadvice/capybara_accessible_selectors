@@ -66,10 +66,15 @@ end
 
 ### Driver support
 
-The selectors work with any Capybara driver. The accessibility methods
-(`accessible_name`, `accessible_description`, `role`) and the `:role` selector
-additionally support the [Cuprite](https://github.com/rubycdp/cuprite) driver,
-version 1.0 or later.
+The following Capybara drivers are supported:
+
+- Rack::Test
+- Selenium
+- [Cuprite](https://github.com/rubycdp/cuprite), version 1.0 or later
+
+The accessibility methods (`accessible_name`, `accessible_description`, `role`)
+raise `NotImplementedError` on other drivers, and so do the selectors and
+filters that use them.
 
 Cuprite is optional and is not a dependency of this gem — its support is enabled
 only when Cuprite is already loaded. Because of this, **you must require Cuprite
