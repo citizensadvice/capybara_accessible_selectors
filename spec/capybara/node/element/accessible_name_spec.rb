@@ -19,4 +19,15 @@ RSpec.describe Capybara::Node::Element, "#accessible_name" do
     HTML
     expect(find(:element, "div").accessible_name).to eq ""
   end
+
+  it "finds an element again if it has been replaced", skip_driver: :rack_test do
+    render <<~HTML
+      <div id="container"><button id="target">Old</button></div>
+    HTML
+    target = find_by_id("target")
+    page.execute_script(<<~JS)
+      document.getElementById("container").innerHTML = '<a id="target" href="#">New</a>'
+    JS
+    expect(target.accessible_name).to eq "New"
+  end
 end

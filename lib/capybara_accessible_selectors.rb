@@ -6,6 +6,7 @@ require "capybara"
 module CapybaraAccessibleSelectors
 end
 
+require "capybara_accessible_selectors/browser_platform"
 require "capybara_accessible_selectors/helpers"
 require "capybara_accessible_selectors/actions"
 require "capybara_accessible_selectors/session"

@@ -50,4 +50,15 @@ RSpec.describe Capybara::Node::Element, "#role" do
     HTML
     expect(find(:element, "meta", name: "foo", visible: false).role).to be_nil
   end
+
+  it "finds an element again if it has been replaced", skip_driver: :rack_test do
+    render <<~HTML
+      <div id="container"><button id="target">Old</button></div>
+    HTML
+    target = find_by_id("target")
+    page.execute_script(<<~JS)
+      document.getElementById("container").innerHTML = '<a id="target" href="#">New</a>'
+    JS
+    expect(target.role).to eq "link"
+  end
 end

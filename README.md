@@ -64,6 +64,47 @@ group :test do
 end
 ```
 
+### Driver support
+
+The following Capybara drivers are supported:
+
+- Rack::Test
+- Selenium
+- [Cuprite](https://github.com/rubycdp/cuprite), version 1.0 or later
+
+The accessibility methods (`accessible_name`, `accessible_description`, `role`)
+raise `NotImplementedError` on other drivers, and so do the selectors and
+filters that use them.
+
+Cuprite is optional and is not a dependency of this gem — its support is enabled
+only when Cuprite is already loaded. Because of this, **you must require Cuprite
+before `capybara_accessible_selectors`**, otherwise the Cuprite extensions are
+not applied.
+
+If your app calls `Bundler.require` (as Rails does), Bundler would require this
+gem before your test setup runs, and before Cuprite is loaded. Add
+`require: false` to this gem in your `Gemfile`:
+
+```ruby
+group :test do
+  gem "capybara_accessible_selectors", require: false # plus your git/tag options
+  gem "cuprite"
+end
+```
+
+Then require both, in this order, in your test setup:
+
+```ruby
+require "capybara/cuprite"
+require "capybara_accessible_selectors"
+```
+
+If `capybara_accessible_selectors` is loaded first, the Cuprite-specific
+behaviour is silently not installed, and `role` and the other accessibility
+methods raise `NotImplementedError` under Cuprite. With a Cuprite version older
+than 1.0 a warning is printed and the Cuprite-specific behaviour is not
+installed.
+
 ## Documentation
 
 See the [Capybara cheatsheet](https://devhints.io/capybara) for an overview of built-in Capybara selectors and actions.
