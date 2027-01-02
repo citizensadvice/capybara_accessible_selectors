@@ -115,6 +115,8 @@ Capybara.add_selector(:combo_box, locator_type: [String, Symbol]) do
   end
 
   def match_all_options?(actual, expected)
+    return false unless actual.size == expected.size
+
     actual.each_with_index.reject do |option, i|
       next expected[i].match?(option) if expected[i].is_a?(Regexp)
 

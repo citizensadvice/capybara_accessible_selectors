@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Remove ruby 3.2 support. Minimum supported Ruby version is now 3.3
+- Fix the `:combo_box` filters `options`, `enabled_options` and `disabled_options` matching when there are fewer options than expected
 
 ## v0.16.0
 
