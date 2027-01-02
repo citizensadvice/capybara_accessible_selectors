@@ -77,6 +77,17 @@ describe "combo_box selector", skip_driver: :rack_test do
             found ["Apple", "Banana", "Disabled", "Orange", "Blood orange"]
           EXPECTED
         end
+
+        it "fails assertion with fewer options than expected" do
+          find(:field, label).click
+          expect do
+            expect(page).to have_selector :combo_box, label, options: ["Apple", "Banana", "Disabled", "Orange", "Blood orange", "Grape"],
+                                                             wait: false
+          end.to raise_error RSpec::Expectations::ExpectationNotMetError, include(<<~EXPECTED.squish)
+            Expected options ["Apple", "Banana", "Disabled", "Orange", "Blood orange", "Grape"]
+            found ["Apple", "Banana", "Disabled", "Orange", "Blood orange"]
+          EXPECTED
+        end
       end
 
       describe "with_options" do
@@ -146,6 +157,17 @@ describe "combo_box selector", skip_driver: :rack_test do
             found ["Apple", "Banana", "Orange", "Blood orange"]
           EXPECTED
         end
+
+        it "fails assertion with fewer options than expected" do
+          find(:field, label).click
+          expect do
+            expect(page).to have_selector :combo_box, label, enabled_options: ["Apple", "Banana", "Orange", "Blood orange", /grape/i],
+                                                             wait: false
+          end.to raise_error RSpec::Expectations::ExpectationNotMetError, include(<<~EXPECTED.squish)
+            Expected enabled options ["Apple", "Banana", "Orange", "Blood orange", /grape/i]
+            found ["Apple", "Banana", "Orange", "Blood orange"]
+          EXPECTED
+        end
       end
 
       describe "with_enabled_options" do
@@ -204,6 +226,16 @@ describe "combo_box selector", skip_driver: :rack_test do
             expect(page).to have_selector :combo_box, label, disabled_options: /banana/i, wait: false
           end.to raise_error RSpec::Expectations::ExpectationNotMetError,
                              include('Expected disabled options [/banana/i] found ["Disabled"]')
+        end
+
+        it "fails assertion with fewer options than expected" do
+          find(:field, label).click
+          expect do
+            expect(page).to have_selector :combo_box, label, disabled_options: %w[Disabled Banana], wait: false
+          end.to raise_error RSpec::Expectations::ExpectationNotMetError, include(<<~EXPECTED.squish)
+            Expected disabled options ["Disabled", "Banana"]
+            found ["Disabled"]
+          EXPECTED
         end
       end
 
@@ -345,6 +377,16 @@ describe "combo_box selector", skip_driver: :rack_test do
           expect(page).to have_selector :combo_box, label, options: [/potato/i, "Banana", "Orange", "Blood orange"], wait: false
         end.to raise_error RSpec::Expectations::ExpectationNotMetError, include(<<~EXPECTED.squish)
           Expected options [/potato/i, "Banana", "Orange", "Blood orange"]
+          found ["Apple", "Banana", "Orange", "Blood orange"]
+        EXPECTED
+      end
+
+      it "fails assertion with fewer options than expected" do
+        find(:field, label).click
+        expect do
+          expect(page).to have_selector :combo_box, label, options: ["Apple", "Banana", "Orange", "Blood orange", "Grape"], wait: false
+        end.to raise_error RSpec::Expectations::ExpectationNotMetError, include(<<~EXPECTED.squish)
+          Expected options ["Apple", "Banana", "Orange", "Blood orange", "Grape"]
           found ["Apple", "Banana", "Orange", "Blood orange"]
         EXPECTED
       end
